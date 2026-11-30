@@ -137,6 +137,44 @@ inside a filter, the other functions. The parent
 - At `--flags log=verbose` the same queries are in the request's own
   log too (`batch`).
 
+## Single access point
+
+Decided, not built (the human, 2026-11-30: "so it remains a caching
+issue that should be resolved at the xpath level: Request the property
+required as a URI, it is resolved by xpath and the value returned. Then
+caching can be build at that level (with clear on write), as it is then
+a single point. We will have to think the same way for handlers: as URI
+resolved by xpath"):
+
+- **Its implementation package the runtime** (the human, 2026-11-30:
+  "xpath development is a runtime concern, isn't it?"; "but there is its
+  'implementation package'. I think it is runtime, but what that
+  actually means is that the active packages are runtime plus its
+  dependencies"): XPath is implemented by `base-package-runtime` and
+  runs in its ring; a package reaches it through the execution
+  (`exec.query`, decided, not built), not by running its own copy.
+- **Data requested by URI**: code that needs a datum asks for it as a
+  URI (a setting, a property of a topic's latest record); XPath resolves
+  it and returns the value. No code reads and parses an mrepo's files
+  itself.
+- **Caching at that point**: XPath is the single point every read goes
+  through, so the cache is built there, cleared on write.
+- **Handlers the same way**: a handler is requested as a URI, resolved
+  by XPath (`base-docs-avro`, "Every type and subtype unique by its
+  name"; the handler mapping, decided, not built).
+- **One architecture, internal and external** (the human, 2026-11-30:
+  "so everything is going to be accessible through URI, and xpath used
+  for selection and navigation, we are going to set up schema mapped
+  handlers and all that will be for internal and external
+  functionality. Then there is a subset of protocol actions that is
+  exposed as external API and then it depends on the implementation of
+  the handlers how finegrained the functionality steps are - what it
+  exposes to the request plane or not"): everything addressed by URI,
+  XPath selecting and navigating, handlers mapped by schema, for
+  internal and external work alike; a subset of protocol actions the
+  external API; how fine-grained the steps a handler exposes to the
+  request plane, its implementation's choice.
+
 ## Logical and physical
 
 A query is logical: it navigates the structure as it finds it, and
