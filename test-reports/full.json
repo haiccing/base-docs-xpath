@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-xpath",
-  "content": "f209691ee8555ee1cf1b34730e64e1fe4e954a670d77c2436f4f5052675107dd",
+  "content": "f43a0c3fd85c5d7fae3dd4d0d3249c237963c7d87b698c7fb1e7830487701e6c",
   "bare": "v1.36.0",
-  "date": "2026-11-30T00:00:30.071Z",
+  "date": "2026-11-30T09:34:26.653Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -131,8 +131,8 @@
         "total": 28
       },
       "asserts": {
-        "passed": 101,
-        "total": 101
+        "passed": 106,
+        "total": 106
       },
       "failures": []
     }
