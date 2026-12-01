@@ -72,14 +72,15 @@ inside a filter, the other functions. The parent
 
 ## The result
 
-- **A logical query hands back an `XPathResult`**: it says what was
+- **A logical query hands back an `XPathRequest`** (what was first
+  called its `XPathResult`: "Single access point"): it says what was
   asked and how that is translated to its storage (its metadata: the
   logical query, the storage's structure, the moment it is fixed at,
   how far it is read, the physical query it is at).
 - **It is read through an `XPathIterator`**: the next node is asked
   for, each at its logical address: the standard's iterator form.
 - **More is fetched behind the scenes**: when the reading crosses the
-  end of what the result holds, the result gets its next slice itself,
+  end of what the request holds, it gets its next slice itself,
   through a reference it holds privately (the human, 2026-11-24: "the
   XPathResult contains a reference to programmatically request more").
   No reader sees a slice, and none asks for one.
@@ -123,15 +124,16 @@ inside a filter, the other functions. The parent
 - **Fixed at the time of the request**: a topic's node set is fixed by
   the topic's latest offset when it is made; what arrives after is not
   in it.
-- **Every action reads it to its end** today: what a command answers is
-  all of it.
+- **A command reads it to its end**: what a command answers is all of
+  it; an action reading through `exec.xpath` takes what it wants.
 
 ## Both visible
 
 - **The logical request** is the request: its record in `request/done`.
 - **What the physical side did for it** is in the `xpath` layer's log
-  (`xpath/log`), a record under the same offset: each physical query its
-  logical ones stood for, with what it gave and how long it took. A
+  (`xpath/log`): a record an `XPathRequest` made through `exec.xpath`,
+  naming its request, each physical query its logical ones stood for,
+  with what it gave and how long it took ("Single access point"). A
   layer of the XPath machinery's own, committed at checkpoints apart
   from any request (`base-docs-package`, the mrepo's `/xpath`).
 - At `--flags log=verbose` the same queries are in the request's own
@@ -139,24 +141,90 @@ inside a filter, the other functions. The parent
 
 ## Single access point
 
-Decided, not built (the human, 2026-11-30: "so it remains a caching
+Decided (the human, 2026-11-30: "so it remains a caching
 issue that should be resolved at the xpath level: Request the property
 required as a URI, it is resolved by xpath and the value returned. Then
 caching can be build at that level (with clear on write), as it is then
 a single point. We will have to think the same way for handlers: as URI
-resolved by xpath"):
+resolved by xpath"). Built (2026-12-01): the `XPathRequest`, its
+history and its log, `exec.xpath`, the reference loaded lazily. Not
+built: the cache; the code switched over to it; handlers by URI.
 
 - **Its implementation package the runtime** (the human, 2026-11-30:
   "xpath development is a runtime concern, isn't it?"; "but there is its
   'implementation package'. I think it is runtime, but what that
   actually means is that the active packages are runtime plus its
   dependencies"): XPath is implemented by `base-package-runtime` and
-  runs in its ring; a package reaches it through the execution
-  (`exec.query`, decided, not built), not by running its own copy.
+  runs in its ring. A package reaches it through the execution, a
+  runtime function handed in with the action's context (`exec.xpath`,
+  built), so every package of an mrepo that reads through it runs the
+  runtime's XPath. Each package still carries its own copy, through its
+  modules' closure (`mrepo-base-request` imports it), and code that
+  calls `query` itself runs that copy (the request intake, `goto`: not
+  switched over): a package's actions run in its own bundle, on its own copies;
+  across packages, a command (`exec.run`) or the runtime's functions
+  (`exec`), never an import.
+- **An `XPathRequest`, made from a query, fulfilled by its processing**
+  (the human, 2026-12-01: "Can I propose a change for name:
+  XPathRequest - the reason being that it should be created from a query
+  and 'fulfilled' through processing (the same as for our inbox/outbox
+  requests)"; "it matches that we create on object - from initial
+  request upto final result extraction - that contains its full
+  history. We can then use it to log locally, and on completion keep a
+  log of it"): what was the `XPathResult`, renamed; the iterator the
+  standard's. Internal: never a request record, never in a plane
+  ("The result"). It holds its whole history (its record in the log adds
+  the request that made it, its mrepo, its offset, its number, and its
+  command, as the execution keeps it): the logical
+  query, how it is read (`mode`, the storage's structure `type`,
+  ascending or not); the offset it is fixed at (none for a plain tree);
+  each physical query, the first the one that fixes it (`fixes`), with
+  where it read from (said as text: its shape is the structure's), its
+  text, how many it gave, how long it took (none where nothing
+  measures); how many were read; how it ended (`read` to its end, or
+  `left`). While it lives, the local log is written from it: each
+  physical query's history entry gives the request's `batch` entry; completed, it is kept, a record of XPath's own type in the
+  `xpath` layer's log (`xpath/log`, "Both visible"), naming the request
+  that made it: one record an `XPathRequest` (the human, 2026-12-01:
+  "one record per XPathRequest, agreed"), its type
+  `haiccing/base-package-runtime/xpath-request`, the record the composed
+  `.../xpath-request/record` ("xpathRequest.record as subtype?"); always
+  written to start, a config to guard it later (the human: "start with
+  always written? we can guard it with a config later").
+- **One call, a set** (the human, 2026-12-01: "why not
+  exec.resultset(uri) returning an array, a single item is just a
+  special case"; "yes", to the set read as needed): `exec.xpath(uri)`
+  hands back the URI's `XPathRequest`, fulfilled with its set: `all()` the array,
+  `take(n)` the first n, `take(1)` the single item (a topic's latest
+  record, read from the latest back), `iterateNext()` one at a time;
+  nothing read beyond what is taken.
+- **A set of references, loaded lazily** (the human, 2026-12-01: "for
+  files it is filename and not file contents. Accessing would load the
+  contents. We do lazy loading, so create structures that accommodate
+  this"): each item a reference, its logical address and its kind; a
+  leaf's value carried in it; a file's contents not loaded until they
+  are accessed, through the reference (`content()`, loaded once; the
+  file's storage handle not handed out); a node's and a folder's as
+  today.
+- **Its shape, the result's as built**: `exec.xpath(uri)`, awaited (its
+  topic fixed as it is made), the URI as a form holds it (its layer
+  first, `request/done/*`), read logically; on it `iterateNext()`,
+  `take(n)`, `all()`, `stopped()`, `metadata()`, `layer`, as the
+  result has them, `history()` and `complete()` (the execution completes
+  each as its request ends). Made for each execution context, so
+  a command run inside (`exec.run`) logs under its own action. Only
+  those made through `exec.xpath` are kept; its reads of the `xpath`
+  layers are not ("Both visible").
+- **Large result sets** (the human, 2026-12-01: "pencil in large
+  results set where the result set structure retrieves slices
+  internally 'when needed'"): the result fetches its slices itself as
+  the reading crosses them, each a physical query ("The result", "The
+  node set"); built for a topic's records (`offset-files`) and a plain
+  tree (one slice).
 - **Data requested by URI**: code that needs a datum asks for it as a
   URI (a setting, a property of a topic's latest record); XPath resolves
-  it and returns the value. No code reads and parses an mrepo's files
-  itself.
+  it and returns the value (a leaf's, by `exec.xpath`). No code
+  reads and parses an mrepo's files itself.
 - **Caching at that point**: XPath is the single point every read goes
   through, so the cache is built there, cleared on write.
 - **Handlers the same way**: a handler is requested as a URI, resolved

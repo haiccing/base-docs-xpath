@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-xpath",
-  "content": "18f9852160bdde9ee9320c950fa5f5c7046c4a9e68e614afc001841289e4b00e",
+  "content": "3f5b64d7044184413d1222f0195c2c793c4f588d6b2e3adc8390336ae5ba763f",
   "bare": "v1.36.0",
-  "date": "2026-11-30T22:45:29.605Z",
+  "date": "2026-12-01T04:15:02.851Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -101,12 +101,12 @@
       "unit": "/test/modules/pear-full-square/mrepo-base-xpath",
       "ok": true,
       "tests": {
-        "passed": 10,
-        "total": 10
+        "passed": 11,
+        "total": 11
       },
       "asserts": {
-        "passed": 101,
-        "total": 101
+        "passed": 111,
+        "total": 111
       },
       "failures": []
     },
@@ -205,12 +205,12 @@
       "unit": "/test/modules/pear-full-square/mycelium-xpath",
       "ok": true,
       "tests": {
-        "passed": 22,
-        "total": 22
+        "passed": 25,
+        "total": 25
       },
       "asserts": {
-        "passed": 152,
-        "total": 152
+        "passed": 170,
+        "total": 170
       },
       "failures": []
     },
