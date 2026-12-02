@@ -107,7 +107,11 @@ inside a filter, the other functions. The parent
 - **A query answers a node set**: a data structure, logical: what was
   asked, where it has read to, and what its storage is. It travels as
   it is.
-- **No data until it is read**: its data is loaded a batch at a time.
+- **No data until it is read**: its data is loaded a batch at a time;
+  its size the topic's type's (50), or the request's `batch` flag
+  (`--flags batch=<n>`, a global flag as `log` is: the human,
+  2026-12-01, "batch flag on request ? (these are global flags)"), for
+  tuning and for testing a reading across slices with a few records.
 - **Each batch by a physical query**: the query's text for the tree as
   it is stored, generated from the node set by its storage's structure
   type (`mycelium-xpath-physical`), executed by the same engine. The
@@ -119,8 +123,10 @@ inside a filter, the other functions. The parent
   `offset-files`, a topic's records, each a file named by its offset in
   folders by its digits: batches of 50 from the latest back, each
   physical query inside one folder, by name and position, no record
-  opened to choose them. A layer says its own in its `.layer.json`
-  (`structure`), the physical side's file: no query reads it.
+  opened to choose them; `topic-folder`, a flat topic's records, each a
+  file named by its offset in its folder itself. A topic's is its
+  type's, said by its variant (below, "Structure at a medium
+  transition"): no config says it.
 - **Fixed at the time of the request**: a topic's node set is fixed by
   the topic's latest offset when it is made; what arrives after is not
   in it.
@@ -147,8 +153,9 @@ required as a URI, it is resolved by xpath and the value returned. Then
 caching can be build at that level (with clear on write), as it is then
 a single point. We will have to think the same way for handlers: as URI
 resolved by xpath"). Built (2026-12-01): the `XPathRequest`, its
-history and its log, `exec.xpath`, the reference loaded lazily. Not
-built: the cache; the code switched over to it; handlers by URI.
+history and its log, `exec.xpath`, the reference loaded lazily; the
+code switched over a reader at a time (below, "XPath everywhere,
+logically"). Not built: the cache; handlers by URI.
 
 - **Its implementation package the runtime** (the human, 2026-11-30:
   "xpath development is a runtime concern, isn't it?"; "but there is its
@@ -159,9 +166,8 @@ built: the cache; the code switched over to it; handlers by URI.
   runtime function handed in with the action's context (`exec.xpath`,
   built), so every package of an mrepo that reads through it runs the
   runtime's XPath. Each package still carries its own copy, through its
-  modules' closure (`mrepo-base-request` imports it), and code that
-  calls `query` itself runs that copy (the request intake, `goto`: not
-  switched over): a package's actions run in its own bundle, on its own copies;
+  modules' closure (`mrepo-base-execute` imports it), and code that
+  calls `query` itself runs that copy (`goto`: not switched over): a package's actions run in its own bundle, on its own copies;
   across packages, a command (`exec.run`) or the runtime's functions
   (`exec`), never an import.
 - **An `XPathRequest`, made from a query, fulfilled by its processing**
@@ -188,9 +194,16 @@ built: the cache; the code switched over to it; handlers by URI.
   that made it: one record an `XPathRequest` (the human, 2026-12-01:
   "one record per XPathRequest, agreed"), its type
   `haiccing/base-package-runtime/xpath-request`, the record the composed
-  `.../xpath-request/record` ("xpathRequest.record as subtype?"); always
+  `.../xpath-request/record` ("xpathRequest.record as subtype?"; a
+  stream's record, `.../xpath-request/stream/record`, as its topic is
+  stored); always
   written to start, a config to guard it later (the human: "start with
-  always written? we can guard it with a config later").
+  always written? we can guard it with a config later"). Since the
+  readers switched over (2026-12-01) every action-side read is one: some
+  nine records at an mrepo's start (its boot hook's activations, its
+  commission's transitions, the info extract), three a registry load,
+  growing with each restart; nothing cleared yet (housekeeping, and the
+  config, later).
 - **One call, a set** (the human, 2026-12-01: "why not
   exec.resultset(uri) returning an array, a single item is just a
   special case"; "yes", to the set read as needed): `exec.xpath(uri)`
@@ -219,12 +232,94 @@ built: the cache; the code switched over to it; handlers by URI.
   results set where the result set structure retrieves slices
   internally 'when needed'"): the result fetches its slices itself as
   the reading crosses them, each a physical query ("The result", "The
-  node set"); built for a topic's records (`offset-files`) and a plain
-  tree (one slice).
-- **Data requested by URI**: code that needs a datum asks for it as a
-  URI (a setting, a property of a topic's latest record); XPath resolves
-  it and returns the value (a leaf's, by `exec.xpath`). No code
-  reads and parses an mrepo's files itself.
+  node set"); built for a topic's records (`offset-files`,
+  `topic-folder`) and a plain tree (one slice).
+- **XPath everywhere, logically** (the human, 2026-12-01: "The
+  statement just says: use xpath everywhere, probable needs a better
+  phrasing. By using logical xpath everywhere it is independent of
+  physical storage. That is the main purpose of the statement as a
+  rule"): code reads an mrepo's data through logical XPath (a URI
+  resolved by `exec.xpath`), never through its physical paths, so that
+  nothing depends on how a layer is stored; how it is stored is the
+  physical side's alone. **Where it holds** (the human, 2026-12-01:
+  "Internal code may or may not use xpath"; "ok, agree with the rule"):
+  action code, what runs in an execution, reads through `exec.xpath`;
+  the runtime's own code, with no execution (its start, its intake, its
+  checkpoints; the boot program and what lays an mrepo, `lay`, `build`,
+  `place`), reads the storage it knows, hardcoded, its records type
+  checked at build time. `boot/deploy` and `boot/teardown` are actions:
+  what they read of the deploying mrepo goes through `exec.xpath` (its
+  manifest; its links' index, the links' case, later). A reader called
+  from both reads through `exec.xpath` where it is given an execution,
+  hardcoded where it is given the runtime. Switched over a reader at a time (2026-12-01): the
+  first, the service's state (`mrepo-base-service`, `stateOf`): its
+  topic's latest record, `exec.xpath('runtime/service-state/*')`, the
+  first taken; a position that is no topic refused, never read as a
+  folder. Then every action's read of a topic's latest in its own
+  mrepo (2026-12-01, `mrepo-base-request`'s `latestOf`, `readLatest`,
+  `updateOf`): the hooks, the manifest, the active protocols, the
+  registry's types held, the service state; a topic whose folder is not
+  there yet a topic with no record (its variant laid). Not built: the
+  links' index (`links`, `linked`, `relink`: `boot/deploy`,
+  `boot/teardown`, and inside a query) and the deploy's read of a
+  child's position in `main` (`child.js`), with the links' case; the
+  hidden files read by path (a node's document, its shortcuts) and the
+  `info` layer's pages; reads of another mrepo. **Writes by path**: what
+  an action writes is addressed as stored (`exec.put`, "Logical and
+  physical"); the cache's "cleared on write" will need that write
+  point.
+- **Structure at a medium transition, a handler a type** (the human,
+  2026-12-01: "structure is expressed by avro, types map to handlers. In
+  practice (eventually) processing is invoking the mapped handlers on
+  the input data (here XPathRequest). The type of the schema then
+  specifies the properties that belong to it. An optimal chunk is a
+  continuous stretch within the same 'medium', e.g. filesystem. An mrepo
+  link is a hop to a different folder location etc. And XPathRequest
+  that crosses mrepo boundary requires a 'child' XPathRequest to be
+  executed on that mrepo. We need structure expression at 'medium
+  transition'. Once on the filesystem the mode of selection is known,
+  once you know the folder is a topic the mode of selection is known";
+  "one XPathRequest per transition that needs it, it would be part of
+  the handler doing it. A flat topic would have a record subtype but no
+  additional folder structure for the physical"; "Mapped handlers are
+  disjoint in the way they process so you can create different types
+  for different cases without fear of 'crosstalk'"): a URI is walked
+  as continuous stretches, each within one medium; where it reaches a
+  position whose variant names a type (its structure, in AVRO), the
+  medium changes and that type's handler selects from there (a topic:
+  its records, from the latest back; a link to another mrepo: another
+  location). A handler that needs it makes an `XPathRequest` of its
+  own for its stretch, a child of the one it serves (across mrepos,
+  executed there). A flat topic (records named by their offset in its
+  folder) is a record subtype at its position, nothing more of its
+  storage said; another way of storing records, another type, its own
+  handler. Today's handlers fixed in code, chosen by type; the mapping
+  is `type-handlers`'. Built (2026-12-01), the first cases: a topic
+  recognised by its variant alone; a flat topic (any record subtype,
+  `topic-folder`); a bucketed one (a stream's record,
+  `.../stream/record`, `offset-files`); no `.layer.json` says a
+  structure. Internal code knows its own storage, hardcoded, its records
+  type checked at build time: the runtime's own streams (its boxes,
+  `request/done`, `xpath/log`) are kept and read so, no XPath, no
+  variant read (the human, 2026-12-01: "this is internal code that should watch the folder, doesn't need xpath - hardcoded. Harcoded and type checked at build remains. Internal code may or may not use xpath"); their variants are for code that does not know
+  them. Not
+  built: the handler mapping
+  (the storage chosen by type in code), a walk across several
+  transitions, a child `XPathRequest`.
+- **Start with simple cases** (the human, 2026-12-01: "Start with the
+  implementation of some simple cases and learn from it, don't pre-empt
+  whatever complexity may be around the corner"): a case at a time,
+  built and learnt from; what is not met yet is not designed ahead.
+- **Visible, not hidden** (the human, 2026-12-01: "You have to get rid
+  of the hidden files on main and elsewhere, we have chosen for a
+  'visible' layer based approach"): what a hidden file holds today (a
+  node's document, `.node.json`; its shortcuts, `.shortcuts.json`; a
+  layer's declaration, `.layer.json`) goes to visible, layer-based data:
+  structure by the variants in the `avro` layer, links in the `links`
+  layer, documents as records. A case at a time, as the switch-over
+  meets each: built, a layer's storage by its variant (its
+  `.layer.json` says its mode and what it is for, no `structure`); the
+  rest not built.
 - **Caching at that point**: XPath is the single point every read goes
   through, so the cache is built there, cleared on write.
 - **Handlers the same way**: a handler is requested as a URI, resolved
@@ -294,12 +389,20 @@ done/*[@offset=1795400000002]/value/returned/message    a field of one
 - **What a command writes to is addressed as stored**: the reading is
   `crud/read`'s; the commands that change a layer take its paths as
   they are.
-- **The runtime's own reads go through it**: first the inbox after its
-  pointer, ascending (`mrepo-base-request`, `arriving`); its other
-  topics to follow.
 - **Not in scope yet**: a result read from outside the mrepo that made
   it. XPath lives in the mrepo's context; going across repositories
-  comes when mycelium is a data repository.
+  comes when mycelium is a data repository. **Commands in chunks**
+  (the human, 2026-12-01: "Couldn't we run with the constraint that
+  commands must use chunks (for the moment) and do the across link
+  selection later? We will do commands like haicc
+  work-bench/swarms/swarm-1/node-1 service/stop for instance, not yet
+  crud/read work-bench/swarms/swarm-1/node-1/folder-1/test"; "we will
+  tackle the cross-boundary case when we do multiple layers and
+  such"): a link is crossed by a command hop (`haicc`, `goto`: the
+  query stops at the shortcut, the command forwarded with the rest of
+  its URI), each mrepo resolving its own chunk; a selection across
+  links, a result set gathered across mrepos, a child `XPathRequest`:
+  later, with the cross-boundary case.
 
 ## Attributes
 
