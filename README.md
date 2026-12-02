@@ -167,7 +167,9 @@ logically"). Not built: the cache; handlers by URI.
   built), so every package of an mrepo that reads through it runs the
   runtime's XPath. Each package still carries its own copy, through its
   modules' closure (`mrepo-base-execute` imports it), and code that
-  calls `query` itself runs that copy (`goto`: not switched over): a package's actions run in its own bundle, on its own copies;
+  calls `query` itself runs that copy (none of the working set's
+  actions since `goto` was switched over, 2026-12-02: through
+  `exec.xpath`, logically): a package's actions run in its own bundle, on its own copies;
   across packages, a command (`exec.run`) or the runtime's functions
   (`exec`), never an import.
 - **An `XPathRequest`, made from a query, fulfilled by its processing**
@@ -249,7 +251,11 @@ logically"). Not built: the cache; handlers by URI.
   `place`), reads the storage it knows, hardcoded, its records type
   checked at build time. `boot/deploy` and `boot/teardown` are actions:
   what they read of the deploying mrepo goes through `exec.xpath` (its
-  manifest; its links' index, the links' case, later). A reader called
+  manifest; what is at the position it targets, and its links' index,
+  2026-12-02). XPath's own
+  machinery, what its walk reads to know what a position is (the
+  variants, the shortcuts, the links' index), it reads by itself: no
+  `XPathRequest` of its own, none kept in the log. A reader called
   from both reads through `exec.xpath` where it is given an execution,
   hardcoded where it is given the runtime. Switched over a reader at a time (2026-12-01): the
   first, the service's state (`mrepo-base-service`, `stateOf`): its
@@ -259,12 +265,12 @@ logically"). Not built: the cache; handlers by URI.
   mrepo (2026-12-01, `mrepo-base-request`'s `latestOf`, `readLatest`,
   `updateOf`): the hooks, the manifest, the active protocols, the
   registry's types held, the service state; a topic whose folder is not
-  there yet a topic with no record (its variant laid). Not built: the
-  links' index (`links`, `linked`, `relink`: `boot/deploy`,
-  `boot/teardown`, and inside a query) and the deploy's read of a
-  child's position in `main` (`child.js`), with the links' case; the
-  hidden files read by path (a node's document, its shortcuts) and the
-  `info` layer's pages; reads of another mrepo. **Writes by path**: what
+  there yet a topic with no record (its variant laid). Then the links'
+  case (2026-12-02): the links' index read by the boot actions through
+  `exec.xpath` (`latestOf`, `relinked`), and the deploy's read of a
+  child's position in `main` (`child.js`, one `exec.xpath`). Not built:
+  a node's document read by path (`.node.json`), the `info` layer's
+  pages, reads of another mrepo. **Writes by path**: what
   an action writes is addressed as stored (`exec.put`, "Logical and
   physical"); the cache's "cleared on write" will need that write
   point.
@@ -313,13 +319,28 @@ logically"). Not built: the cache; handlers by URI.
 - **Visible, not hidden** (the human, 2026-12-01: "You have to get rid
   of the hidden files on main and elsewhere, we have chosen for a
   'visible' layer based approach"): what a hidden file holds today (a
-  node's document, `.node.json`; its shortcuts, `.shortcuts.json`; a
-  layer's declaration, `.layer.json`) goes to visible, layer-based data:
+  node's document, `.node.json`; a layer's declaration, `.layer.json`)
+  goes to visible, layer-based data:
   structure by the variants in the `avro` layer, links in the `links`
-  layer, documents as records. A case at a time, as the switch-over
+  layer, documents as records. A shortcut is structure data: it goes to
+  the `avro` layer, `avro/shortcuts/main/<position>.json` beside the variant
+  at the same position (the human, 2026-12-01: "just removing the .shortcut.json is probably wrong. It is structure data and needs transferring to the avro layer"; "yes, I am happy with that"). A case at a time, as the switch-over
   meets each: built, a layer's storage by its variant (its
-  `.layer.json` says its mode and what it is for, no `structure`); the
-  rest not built.
+  `.layer.json` says its mode and what it is for, no `structure`), and
+  the shortcut (2026-12-02: no `.shortcuts.json` any more); the rest
+  not built. A node's existence and kind are structure (the human, 2026-12-02: "yes, structure in avro; But not all nodes may need structure information";
+  built 2026-12-02, `main`'s): a node that needs it has a variant at its
+  position in the `avro` layer, naming its type (`{"kind":"swarm"}`
+  became the variant `haiccing/base-package-swarm/swarm` there), its
+  folder kept by an empty `.keep`; a node that needs none has no
+  variant: a plain position. A reference carries its position's
+  variant; a node is one with a variant, or holding `.node.json`. Its data, records (the human, 2026-12-02: "(a), decide now, build with crud"; "node.json may contain data beyond structure. A node is not only a structural feature when linked, it has also data properties beyond structure and pure mrepo. So in principal it is a split between data and structure (and even possibly a duplication between the two)";
+  decided, built with crud): what `.node.json` holds splits between
+  structure (in the `avro` layer) and data, the two possibly
+  overlapping; a node's data is a flat topic in its own folder in
+  `main`, its records named by their offset, the latest its document
+  (a tombstone none), its child nodes folders beside them; a linked
+  node too has data of its own beside its structure.
 - **Caching at that point**: XPath is the single point every read goes
   through, so the cache is built there, cleared on write.
 - **Handlers the same way**: a handler is requested as a URI, resolved
@@ -450,13 +471,36 @@ is never an object.
 
 ## Shortcuts
 
+- **A link is in `main` only, today** (`base-docs-hdlc`,
+  `known-issues`): the walk checks for a link in `main` alone, left from
+  the hidden `.shortcuts.json`, though the structure is keyed by
+  position across every layer, the layer its first segment
+  (`avro/variants/<layer>/<position>`). Structure registration for the
+  other layers is to come (the human, 2026-12-02: "I don't want link to
+  be just main"; "we need structure registration and such for other
+  layers as well"; "You leave the rules as they are - known issues").
 - **A shortcut** is a node in `main` whose data comes from another
-  mrepo: beside its document, under a hidden name, the sources it comes
-  from, each by its unique URI and its link's key. Where it leads on
-  this machine is the mrepo's own, in its links layer.
+  mrepo: registered as structure in the `avro` layer at its position,
+  `avro/shortcuts/main/<position>.json`, `{ "mrepo": <its unique URI> }`
+  (the runtime package's type `shortcut`), beside the variant there
+  naming `link` (the human, 2026-12-01: "just removing the .shortcut.json is probably wrong. It is structure data and needs transferring to the avro layer"; "yes, I am happy with that"; built 2026-12-02). Written with
+  its variant, in one commit, by the runtime's internal handler
+  (`exec.runtime.link`, `base-docs-package`, `mrepo`, "The rules";
+  the human, 2026-12-01: "Choose the option that best fits happy path execution"). Where it leads
+  on this machine is the mrepo's own, in its links layer, the link
+  mounted at the same position. One link a mount (the human, 2026-12-01: "Currently one link per mount, that will be extended to more when we implement data layers"); several
+  sources at one node with the data layers.
 - **A query stops at a shortcut**, with what is left of it: the rest, a
   query from that node as its root. A filter on the node it stops at
-  goes with it.
+  goes with it. **A link is a mandatory chunk end** (the human,
+  2026-12-01: "a link is a mandatory 'chunk end'"; built 2026-12-02):
+  the walk ends its chunk at a position whose variant names `link`,
+  whatever the reading (logical or as stored), as at any medium
+  transition ("Structure at a medium transition"); the shortcut beside
+  that variant says where it leads, `{ mrepo }`. Written together by one
+  handler, the two do not disagree. The structure (the variants, the
+  shortcuts) is read once an execution, by XPath itself; a link's link
+  in the index once a query.
 - **Every mrepo has a unique URI**, a path, `<namespace>/<name>`:
   `local/host`, a swarm's peer `swarm-1/peer-1`, a how-to's mrepo
   `haiccing/base-package-crud/howto/query/boot`. A shortcut names the mrepo it leads to
@@ -468,4 +512,7 @@ is never an object.
   its own mrepo, nobody requests it.
 - **Across mrepos, it is `haicc`'s**: `haicc/goto` takes a command to
   the position its URI names, executed there, or sent on at a shortcut
-  with what is left of the URI. One hop is built.
+  with what is left of the URI. One hop is built. Alone, with no
+  command, it returns the positions its URI selects, nothing read
+  (`mrepo-base-haicc`, `goto`; built 2026-12-02); from the command
+  line not yet (`haicc-base-app` asks for a command after a URI).
