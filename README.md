@@ -40,8 +40,12 @@ inside a filter, the other functions. The parent
 - **It parses, processes and continues**: a segment, the steps up to a
   filter or the end, is walked; a filter makes the set smaller; and so
   on.
-- **A node's document continues the tree below it**: a step that names
-  no child is looked for among the document's keys. A list is a child
+- **A file's document continues the tree below it**: a step that names
+  no child is looked for among the document's keys. With crud brought
+  over (the human, 2026-12-02: "retire .node.json with this step"; "wait with query into data ( that is boundary crossing ) unless you really need it now"; "start with simple create, read and delete of data change records"; built with crud): `.node.json` retired, a folder has no
+  document; a node's data its topic's data change records; a query into that data (a step or a
+  filter reading a record's value from its position) waits, a boundary
+  crossed, not in that step. A list is a child
   that repeats: its key names every item, in order, a position picks
   one.
 - **A document's key in its URI form**: `publicKey` as `public-key`.
@@ -223,7 +227,9 @@ logically"). Not built: the cache; handlers by URI.
   today.
 - **Its shape, the result's as built**: `exec.xpath(uri)`, awaited (its
   topic fixed as it is made), the URI as a form holds it (its layer
-  first, `request/done/*`), read logically; on it `iterateNext()`,
+  first, `request/done/*`), read logically unless the action says as
+  stored (`exec.xpath(uri, { mode: 'physical' })`, a request's
+  `physical` flag passed on: `crud/read`'s); on it `iterateNext()`,
   `take(n)`, `all()`, `stopped()`, `metadata()`, `layer`, as the
   result has them, `history()` and `complete()` (the execution completes
   each as its request ends). Made for each execution context, so
@@ -268,9 +274,11 @@ logically"). Not built: the cache; handlers by URI.
   there yet a topic with no record (its variant laid). Then the links'
   case (2026-12-02): the links' index read by the boot actions through
   `exec.xpath` (`latestOf`, `relinked`), and the deploy's read of a
-  child's position in `main` (`child.js`, one `exec.xpath`). Not built:
-  a node's document read by path (`.node.json`), the `info` layer's
-  pages, reads of another mrepo. **Writes by path**: what
+  child's position in `main` (`child.js`, one `exec.xpath`). Then crud
+  (2026-12-02): `crud/create` and `crud/delete` find their topic by its
+  records' request, its metadata (`<URI>/*`, made, not read);
+  `crud/read` reads its request to its end. Not built: the `info`
+  layer's pages, reads of another mrepo. **Writes by path**: what
   an action writes is addressed as stored (`exec.put`, "Logical and
   physical"); the cache's "cleared on write" will need that write
   point.
@@ -319,7 +327,8 @@ logically"). Not built: the cache; handlers by URI.
 - **Visible, not hidden** (the human, 2026-12-01: "You have to get rid
   of the hidden files on main and elsewhere, we have chosen for a
   'visible' layer based approach"): what a hidden file holds today (a
-  node's document, `.node.json`; a layer's declaration, `.layer.json`)
+  node's document, `.node.json`, retired with crud; a layer's
+  declaration, `.layer.json`)
   goes to visible, layer-based data:
   structure by the variants in the `avro` layer, links in the `links`
   layer, documents as records. A shortcut is structure data: it goes to
@@ -334,13 +343,14 @@ logically"). Not built: the cache; handlers by URI.
   became the variant `haiccing/base-package-swarm/swarm` there), its
   folder kept by an empty `.keep`; a node that needs none has no
   variant: a plain position. A reference carries its position's
-  variant; a node is one with a variant, or holding `.node.json`. Its data, records (the human, 2026-12-02: "(a), decide now, build with crud"; "node.json may contain data beyond structure. A node is not only a structural feature when linked, it has also data properties beyond structure and pure mrepo. So in principal it is a split between data and structure (and even possibly a duplication between the two)";
-  decided, built with crud): what `.node.json` holds splits between
-  structure (in the `avro` layer) and data, the two possibly
+  variant; a node is one with a variant. Its data, records (the human, 2026-12-02: "(a), decide now, build with crud"; "node.json may contain data beyond structure. A node is not only a structural feature when linked, it has also data properties beyond structure and pure mrepo. So in principal it is a split between data and structure (and even possibly a duplication between the two)";
+  decided; its data built with crud): what `.node.json` held splits
+  between structure (in the `avro` layer) and data, the two possibly
   overlapping; a node's data is a flat topic in its own folder in
-  `main`, its records named by their offset, the latest its document
-  (a tombstone none), its child nodes folders beside them; a linked
-  node too has data of its own beside its structure.
+  `main`, its records named by their offset, the latest its data (a
+  tombstone none), added by `crud`. Not built: its child nodes folders
+  beside its records (the walk reads a topic's position as its records
+  only); a linked node's data of its own beside its structure.
 - **Caching at that point**: XPath is the single point every read goes
   through, so the cache is built there, cleared on write.
 - **Handlers the same way**: a handler is requested as a URI, resolved
@@ -398,7 +408,15 @@ done/*[@offset=1795400000002]/value/returned/message    a field of one
   answer says, and what reads it back.
 - **Logical is the reading when nothing is said** (the human,
   2026-11-24: "turn the default to logical"): a topic is read as its
-  records, and a path of its storage is refused there, said.
+  records. **XPath selects, nothing more** (the human, 2026-12-02: "3
+  is not refused but empty - an xpath selector that selects nothing.";
+  "xpath doesn't 'know' about structure, it selects. That is all.";
+  "the selector on a folder resolves to a folder, but there is nothing
+  to read, not record."): the topic's own position, `notes`, resolves
+  to its folder (a topic is entered below it, `notes/*`), no record
+  there to read; a logical query below it that names none of its
+  records (a path of its storage, `done/17954/...`) selects nothing, an
+  empty set, not refused.
   `--flags physical` reads the layer as it is stored
   (`done/17954/179540/1795400000002.json`,
   `done/*[last()]/*[last()]/*[position()>last()-50]`): for looking at
@@ -407,9 +425,10 @@ done/*[@offset=1795400000002]/value/returned/message    a field of one
   (it would break what relies on logical addresses there, and not
   reach the runtime's own reads). A layer that is a plain tree reads
   the same either way.
-- **What a command writes to is addressed as stored**: the reading is
-  `crud/read`'s; the commands that change a layer take its paths as
-  they are.
+- **What a command writes to is addressed as stored**: an action
+  writes by the stored path (`exec.put`). `crud` names its topic
+  logically and writes the record where the topic's storage puts it
+  (`crud/create notes`: `main/notes/<offset>.json`).
 - **Not in scope yet**: a result read from outside the mrepo that made
   it. XPath lives in the mrepo's context; going across repositories
   comes when mycelium is a data repository. **Commands in chunks**
@@ -460,7 +479,7 @@ is never an object.
 ## Commands over nodes
 
 - **Every command is a map over the nodes its URI selects**: one node,
-  none or many alike. `crud/read swarms/*` reads each node selected.
+  none or many alike. `crud/read notes/*` reads each record selected.
 - **The routing URI is a query too**: `haicc <query> <command>` executes
   the command at each position the query selects, and sends it on with
   what is left of the URI where it reaches a shortcut.
@@ -503,7 +522,7 @@ is never an object.
   in the index once a query.
 - **Every mrepo has a unique URI**, a path, `<namespace>/<name>`:
   `local/host`, a swarm's peer `swarm-1/peer-1`, a how-to's mrepo
-  `haiccing/base-package-crud/howto/query/boot`. A shortcut names the mrepo it leads to
+  `haiccing/base-package-crud/howto/notes/boot`. A shortcut names the mrepo it leads to
   by it.
 
 ## Hops
