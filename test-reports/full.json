@@ -1,8 +1,8 @@
 {
   "package": "haiccing/base-docs-xpath",
-  "content": "50151458ca7bf4e882f6924b3d1969d0868a541d02a38c1c38ac66060c44dd23",
+  "content": "e8c8908fb0d41f1556bf2b4214e7f8c1172d4cd864b4053ffd1ecd568f55d4b9",
   "bare": "v1.36.0",
-  "date": "2026-12-02T12:06:15.630Z",
+  "date": "2026-12-05T07:28:50.281Z",
   "set": "full",
   "ok": true,
   "units": [
@@ -88,12 +88,12 @@
       "unit": "/test/modules/pear-full-square/mrepo-base-request",
       "ok": true,
       "tests": {
-        "passed": 42,
-        "total": 42
+        "passed": 48,
+        "total": 48
       },
       "asserts": {
-        "passed": 368,
-        "total": 368
+        "passed": 422,
+        "total": 422
       },
       "failures": []
     },
