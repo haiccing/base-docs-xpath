@@ -267,8 +267,9 @@ by URI.
   named by their offset in its folder) is a record subtype at its
   position, nothing more of its storage said; another way of storing
   records, another type, its own handler. Today's handlers fixed in
-  code, chosen by type; the mapping is `type-handlers`'. Built, the
-  first cases: a topic recognised by its variant alone; a flat topic
+  code, chosen by type; the mapping: `base-docs-vision`, "Type
+  system". Built, the first cases: a topic recognised by its variant
+  alone; a flat topic
   (any record subtype, `topic-folder`); a bucketed one (a stream's
   record, `.../stream/record`, `offset-files`); no `.layer.json` says a
   structure. Internal code knows its own storage, hardcoded, its records
@@ -310,7 +311,8 @@ by URI.
   through, so the cache is built there, cleared on write.
 - **Handlers the same way**: a handler is requested as a URI, resolved
   by XPath (`base-docs-avro`, "Every type and subtype unique by its
-  name"; the handler mapping, decided, not built).
+  name"; the handler mapping, not built: `base-docs-vision`, "Type
+  system").
 - **One architecture, internal and external**: everything addressed by
   URI, XPath selecting and navigating, handlers mapped by schema, for
   internal and external work alike; a subset of protocol actions the
