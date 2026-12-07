@@ -155,8 +155,7 @@ reference loaded lazily; the code switched over a reader at a time
 (below, "XPath everywhere, logically"). Not built: the cache; handlers
 by URI.
 
-- **Its implementation package the runtime** (what it means: the
-  active packages are the runtime plus its dependencies): XPath is
+- **Its implementation package the runtime**: XPath is
   implemented by `base-package-runtime` and runs in its ring. A package
   reaches it through the execution, a runtime function handed in with
   the action's context (`exec.xpath`, built), so every package of an
